@@ -1,0 +1,27 @@
+# Ensure consistent line endings across platforms
+* text=auto
+
+# Force LF for Python and web files
+*.py text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.json text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.toml text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+*.env text eol=lf
+*.example text eol=lf
+
+# Binary files — do not touch line endings
+*.pkl binary
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
