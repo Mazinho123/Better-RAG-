@@ -22,6 +22,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import random
 import re
@@ -32,13 +33,17 @@ from benchmark.paths import BUILT_DIR, HOTPOT_PATH, HOTPOT_URL
 
 
 def _download() -> None:
-    if HOTPOT_PATH.exists():
-        return
-    HOTPOT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    print(f"Downloading HotpotQA validation set → {HOTPOT_PATH}")
-    tmp = HOTPOT_PATH.with_suffix(".part")
-    urllib.request.urlretrieve(HOTPOT_URL, tmp)
-    tmp.replace(HOTPOT_PATH)
+    expected = "c20b638ca82b21d04fe12e14ff417ad05153d4d215a65de54497fca4e972f7c6"
+    downloaded = not HOTPOT_PATH.exists()
+    path = HOTPOT_PATH.with_suffix(".part") if downloaded else HOTPOT_PATH
+    if downloaded:
+        HOTPOT_PATH.parent.mkdir(parents=True, exist_ok=True)
+        print(f"Downloading HotpotQA validation set → {HOTPOT_PATH}")
+        urllib.request.urlretrieve(HOTPOT_URL, path)
+    if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+        raise ValueError(f"HotpotQA input checksum mismatch at {path}")
+    if downloaded:
+        path.replace(HOTPOT_PATH)
 
 
 def _load_rows() -> list[dict]:

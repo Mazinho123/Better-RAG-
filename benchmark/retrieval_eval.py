@@ -60,6 +60,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--heavy", action="store_true",
                     help="also evaluate bge-base embeddings and bge-reranker-base (slow on CPU)")
+    ap.add_argument("--include-bge-base", action="store_true",
+                    help="include the larger dense retriever without the extra reranker")
     args = ap.parse_args()
 
     questions, corpus, meta = load_dataset()
@@ -81,7 +83,7 @@ def main() -> None:
     # ── Dense
     dense_hits: dict[str, dict] = {}
     timings = {}
-    embedders = dict(EMBEDDERS, **(HEAVY_EMBEDDERS if args.heavy else {}))
+    embedders = dict(EMBEDDERS, **(HEAVY_EMBEDDERS if args.heavy or args.include_bge_base else {}))
     for name, (model, prefix) in embedders.items():
         t0 = time.perf_counter()
         emb = embed_texts([c["text"] for c in chunks], model_name=model)

@@ -28,7 +28,7 @@ logging.basicConfig(
 
 # ─── App ────────────────────────────────────────────────
 app = FastAPI(
-    title="RAG System",
+    title="Document QA",
     description="4-Layer Retrieval-Augmented Generation System with Agentic Control",
     version="2.0.0",
 )

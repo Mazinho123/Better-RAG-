@@ -2,12 +2,14 @@
 import argparse
 import hashlib
 import json
+import os
 import random
 import statistics
 import time
 
-from benchmark.paths import BUILT_DIR, RESULTS_DIR, use_benchmark_storage
+from benchmark.paths import BUILT_DIR, CACHE_DIR, RESULTS_DIR, use_benchmark_storage
 
+os.environ.setdefault("LLM_CACHE_ENABLED", "0")
 use_benchmark_storage()
 
 import config  # noqa: E402
@@ -71,23 +73,39 @@ def summarize(rows, mode):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--size", type=int, default=100, help="stratified held-out sample size")
+    ap.add_argument("--run-name", default="release", help="use a fresh name after changing code or settings")
     args = ap.parse_args()
     if config.LLM_CACHE_ENABLED or config.LLM_FALLBACK_TO_OLLAMA:
         raise SystemExit("Set LLM_CACHE_ENABLED=0 and LLM_FALLBACK_TO_OLLAMA=0 for timed runs")
     questions, corpus, _ = load_dataset()
     qs = sample(questions, args.size)
     ensure_index(corpus)
-    rows = []
+    manifest = dict(model=config.GROQ_MODEL, embedding=config.EMBEDDING_MODEL, reranker=config.RERANKER_MODEL,
+                    nli=config.NLI_MODEL, calibrated=bool(get_calibrator()), threshold=escalation_threshold(),
+                    dataset_sha256=hashlib.sha256((BUILT_DIR / "benchmark.json").read_bytes()).hexdigest())
+    # Keep successful pairs across rate-limit interruptions. An explicit run name
+    # lets callers separate runs after changing code, prompts or serving settings.
+    output = RESULTS_DIR / f"paired-{args.size}.json"
+    key = hashlib.sha256(json.dumps([manifest, [q["id"] for q in qs], args.run_name],
+                                    sort_keys=True).encode()).hexdigest()
+    checkpoint = CACHE_DIR / "paired" / f"{key}.json"
+    checkpoint.parent.mkdir(parents=True, exist_ok=True)
+    rows = json.loads(checkpoint.read_text(encoding="utf-8")) if checkpoint.exists() else []
     for i, q in enumerate(qs, 1):
+        if i <= len(rows):
+            if q["id"] != rows[i - 1]["id"]:
+                raise ValueError("Saved checkpoint has a different question order")
+            continue
         rows.append(evaluate(q))
+        tmp = checkpoint.with_suffix(".tmp")
+        tmp.write_text(json.dumps(rows), encoding="utf-8")
+        tmp.replace(checkpoint)
         print(f"{i}/{len(qs)} {q['id']}", flush=True)
-    report = dict(model=config.GROQ_MODEL, embedding=config.EMBEDDING_MODEL, reranker=config.RERANKER_MODEL,
-                  nli=config.NLI_MODEL, calibrated=bool(get_calibrator()), threshold=escalation_threshold(),
-                  dataset_sha256=hashlib.sha256((BUILT_DIR / "benchmark.json").read_bytes()).hexdigest(),
+    report = dict(**manifest,
                   n_questions=len(qs), n_answerable=sum(q["answerable"] for q in qs),
                   systems={k: summarize(rows, k) for k in ("naive", "fast", "adaptive")}, rows=rows)
     RESULTS_DIR.mkdir(exist_ok=True)
-    (RESULTS_DIR / f"paired-{args.size}.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    output.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report["systems"], indent=2))
 
 

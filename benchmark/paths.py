@@ -18,7 +18,7 @@ RUNS_DIR = CACHE_DIR / "runs"        # per-system JSONL outputs
 RESULTS_DIR = ROOT / "results"       # committed summaries, tables and plots
 
 HOTPOT_URL = (
-    "https://huggingface.co/datasets/hotpotqa/hotpot_qa/resolve/main/"
+    "https://huggingface.co/datasets/hotpotqa/hotpot_qa/resolve/1908d6afbbead072334abe2965f91bd2709910ab/"
     "distractor/validation-00000-of-00001.parquet"
 )
 HOTPOT_PATH = DATA_DIR / "hotpot_distractor_validation.parquet"

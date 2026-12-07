@@ -47,17 +47,19 @@ For the answer comparison, the baseline prompts the same model with five dense h
 ```sh
 python -m pip install -r requirements-dev.txt
 python -m benchmark.build_dataset --seed 13
-python -m benchmark.retrieval_eval
+python -m benchmark.retrieval_eval --include-bge-base
 ```
 
-For timed generation, set `LLM_CACHE_ENABLED=0` and `LLM_FALLBACK_TO_OLLAMA=0` in the process environment. The benchmark uses an isolated index. These commands make live provider requests:
+The timed comparison uses an isolated index and defaults to an uncached, single-provider run. These commands make live provider requests:
 
 ```sh
 python -m benchmark.paired --size 10
 python -m benchmark.capture_demo
 ```
 
-Use `--size 100` to compare the serving paths on the entire test split. For the separate calibration experiment, run `python -m benchmark.run`, `python -m benchmark.judge`, `python -m benchmark.calibrate`, then `python -m benchmark.report`. Fit thresholds on the development split only.
+Use `--size 100` to compare the serving paths on the entire test split. A timed run resumes completed question pairs after interruption. Pass a fresh `--run-name` after changing code, prompts or settings. For the separate calibration experiment, run `python -m benchmark.run`, `python -m benchmark.judge`, `python -m benchmark.calibrate`, then `python -m benchmark.report`. Fit thresholds on the development split only.
+
+The question text and gold answers come from Yang et al.'s 2018 HotpotQA dataset. This benchmark samples its validation split, combines paragraphs across questions, and removes selected supporting passages. The adapted dataset and corresponding question text in the results use the same license. [HotpotQA](https://hotpotqa.github.io/) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 ## Development
 

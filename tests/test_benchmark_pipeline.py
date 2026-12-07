@@ -12,6 +12,30 @@ import config
 from benchmark import calibrate, judge, report
 
 
+def test_paired_comparison_reuses_first_pass_and_counts_extra_calls(monkeypatch):
+    from types import SimpleNamespace
+
+    from benchmark import paired
+
+    q = {"id": "q", "question": "Who?", "answer": "Ada", "answerable": True}
+    first = SimpleNamespace(answer="Unable to answer", confidence={"status": "abstained"}, path="fast")
+    second = SimpleNamespace(answer="Ada [Source 1].", confidence={"status": "confident"}, path="fast→agentic")
+
+    def measure(fn, *args):
+        if fn is paired.sys_naive:
+            return {"answer": "Alan."}, 1, 1.0
+        if fn is paired.run_fast:
+            return first, 1, 2.0
+        assert fn is paired.escalate_if_needed and args == ("Who?", None, first)
+        return second, 3, 7.0
+
+    monkeypatch.setattr(paired, "measure", measure)
+    row = paired.evaluate(q)
+    assert row["escalated"] and not row["fast"]["shown"] and row["adaptive"]["correct"]
+    assert row["adaptive"]["calls"] == 4 and row["adaptive"]["seconds"] == 9.0
+    assert paired.summarize([row], "fast")["declined"] == 1
+
+
 def _features(good: bool, rng) -> dict:
     noise = rng.normal(0, 0.15)
     return {
