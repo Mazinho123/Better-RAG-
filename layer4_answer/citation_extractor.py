@@ -1,11 +1,28 @@
 """
 Citation extractor — maps [Source N] markers in the answer to source chunks.
 """
-import re
-import os
 import logging
+import os
+import re
 
 logger = logging.getLogger(__name__)
+
+# Models cite in many styles: 【Source 1】 (gpt-oss), (Source 2), [Sources 1, 3],
+# [Source 1, Source 4], [source 2], ［Source 5］ ...
+_CITE_GROUP_RE = re.compile(
+    r"[\[【［(（]\s*sources?\s*(\d+(?:\s*(?:,|and|&|;)\s*(?:sources?\s*)?\d+)*)\s*[\]】］)）]",
+    re.IGNORECASE,
+)
+
+
+def normalize_citations(text: str) -> str:
+    """Rewrite every citation style to canonical ``[Source N]`` markers."""
+    def repl(m: re.Match) -> str:
+        return "".join(f"[Source {n}]" for n in re.findall(r"\d+", m.group(1)))
+
+    # Some models append line ranges even though the prompt identifies sources by number.
+    text = re.sub(r"【(\d+)†L\d+(?:[-–]L?\d+)?】", r"[Source \1]", text or "")
+    return _CITE_GROUP_RE.sub(repl, text)
 
 
 def extract_citations(answer: str, included_chunks: list[dict]) -> list[dict]:

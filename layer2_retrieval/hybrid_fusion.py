@@ -1,7 +1,7 @@
 """
 Hybrid fusion — merge vector and BM25 results using Reciprocal Rank Fusion.
 """
-from config import RRF_K, VECTOR_WEIGHT, BM25_WEIGHT
+from config import BM25_WEIGHT, RRF_K, VECTOR_WEIGHT
 
 
 def reciprocal_rank_fusion(

@@ -2,6 +2,7 @@
 Verifier — cross-checks generated claims against the source context.
 """
 import logging
+
 from layer3_agentic.llm_client import llm_json_call
 
 logger = logging.getLogger(__name__)
@@ -55,13 +56,14 @@ def verify_answer(answer: str, context: str, query: str) -> dict:
         user_msg = (
             f"Original Question: {query}\n\n"
             f"Generated Answer:\n{answer}\n\n"
-            f"Source Context:\n{context[:3000]}"
+            f"Source Context:\n{context}"
         )
 
         result = llm_json_call(
             system_prompt=VERIFIER_SYSTEM_PROMPT,
             user_prompt=user_msg,
             temperature=0.0,
+            stage="verifier",
         )
 
         # Normalize
@@ -86,7 +88,7 @@ def verify_answer(answer: str, context: str, query: str) -> dict:
         logger.warning(f"Verification failed: {e}")
         return {
             "verification_results": [],
-            "overall_supported_ratio": 0.5,
+            "overall_supported_ratio": 0.0,
             "unsupported_claims": [],
             "contradictions": [],
             "error": str(e),

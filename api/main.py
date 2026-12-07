@@ -2,15 +2,24 @@
 FastAPI application — main entry point.
 """
 import logging
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+import sys
 from pathlib import Path
 
-from api.routes import ingest, query, documents, health
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from api.routes import documents, health, ingest, query
+from config import CORS_ORIGINS
 
 # ─── Logging ────────────────────────────────────────────
+# Windows consoles default to cp1252; keep the box-drawing log format from crashing
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s │ %(name)-25s │ %(levelname)-7s │ %(message)s",
@@ -21,16 +30,17 @@ logging.basicConfig(
 app = FastAPI(
     title="RAG System",
     description="4-Layer Retrieval-Augmented Generation System with Agentic Control",
-    version="1.0.0",
+    version="2.0.0",
 )
 
 # ─── CORS ───────────────────────────────────────────────
+# The bundled frontend is same-origin; list other origins in CORS_ORIGINS.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "DELETE"],
+    allow_headers=["Content-Type"],
 )
 
 # ─── API Routes ─────────────────────────────────────────
@@ -55,4 +65,4 @@ else:
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("api.main:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("api.main:app", host="127.0.0.1", port=8000, reload=True)

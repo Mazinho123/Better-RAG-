@@ -1,0 +1,10 @@
+-r requirements.txt
+
+# Tests & lint
+pytest>=8.0
+ruff>=0.6
+
+# Benchmark (dataset build, calibration, plots)
+pyarrow>=15.0
+scikit-learn>=1.4
+matplotlib>=3.8

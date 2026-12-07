@@ -1,69 +1,74 @@
 """
 BM25 lexical search — keyword-based retrieval using Okapi BM25.
-"""
-import pickle
-import re
-from pathlib import Path
 
+The index is built once and cached in memory; it is reloaded only when the
+on-disk corpus changes (after an ingest or delete).
+"""
+import json
+import threading
+
+import numpy as np
 from rank_bm25 import BM25Okapi
 
-from config import BM25_PATH, BM25_TOP_K
+import config
+from layer1_data.indexer import document_lock, tokenize
+from layer2_retrieval.filters import matches, validate_filter
+
+_lock = threading.Lock()
+_cache: dict = {"mtime": None, "path": None, "bm25": None, "data": None}
 
 
-def bm25_search(query: str, top_k: int = BM25_TOP_K) -> list[dict]:
+def _load_index():
+    """Return (bm25, data), rebuilding only if the corpus file changed."""
+    path = config.BM25_PATH
+    if not path.exists():
+        return None, None
+    mtime = path.stat().st_mtime_ns
+    with _lock:
+        if _cache["mtime"] != mtime or _cache["path"] != str(path):
+            data = json.loads(path.read_text(encoding="utf-8"))
+            tokenized = data.get("tokenized") or []
+            # BM25Okapi cannot be built from an empty corpus
+            bm25 = BM25Okapi(tokenized) if any(tokenized) else None
+            _cache.update(mtime=mtime, path=str(path), bm25=bm25, data=data)
+        return _cache["bm25"], _cache["data"]
+
+
+def bm25_search(
+    query: str,
+    top_k: int = config.BM25_TOP_K,
+    metadata_filter: dict | None = None,
+) -> list[dict]:
     """
     Search the BM25 index for keyword-matching chunks.
-
-    Args:
-        query: The search query
-        top_k: Number of results to return
 
     Returns:
         List of dicts: [{id, text, metadata, score}]
     """
-    if not BM25_PATH.exists():
+    with document_lock:
+        bm25, data = _load_index()
+    if bm25 is None:
         return []
 
-    with open(BM25_PATH, "rb") as f:
-        bm25_data = pickle.load(f)
-
-    corpus = bm25_data.get("corpus", [])
-    ids = bm25_data.get("ids", [])
-    tokenized = bm25_data.get("tokenized", [])
-    metadatas = bm25_data.get("metadatas", [])
-
-    if not corpus or not tokenized:
-        return []
-
-    # Build BM25 index from tokenized corpus
-    bm25 = BM25Okapi(tokenized)
-
-    # Tokenize query
-    query_tokens = _tokenize(query)
+    query_tokens = tokenize(query)
     if not query_tokens:
         return []
 
-    # Get scores for all documents
+    flt = validate_filter(metadata_filter)
     scores = bm25.get_scores(query_tokens)
-
-    # Get top-k indices
-    top_indices = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)[:top_k]
+    metadatas = data.get("metadatas", [])
 
     hits = []
-    for idx in top_indices:
-        if scores[idx] > 0:  # Only include docs with non-zero score
-            hits.append({
-                "id": ids[idx],
-                "text": corpus[idx],
-                "metadata": metadatas[idx] if idx < len(metadatas) else {},
-                "score": float(scores[idx]),
-            })
-
+    for idx in np.argsort(-scores):
+        if scores[idx] <= 0 or len(hits) >= top_k:
+            break
+        meta = metadatas[idx] if idx < len(metadatas) else {}
+        if not matches(meta, flt):
+            continue
+        hits.append({
+            "id": data["ids"][idx],
+            "text": data["corpus"][idx],
+            "metadata": meta,
+            "score": float(scores[idx]),
+        })
     return hits
-
-
-def _tokenize(text: str) -> list[str]:
-    """Simple whitespace + lowercase tokenization for BM25."""
-    text = text.lower()
-    tokens = re.findall(r'\w+', text)
-    return tokens

@@ -6,6 +6,7 @@ If a draft is provided, the generator refines it.
 If no draft is available, it generates from scratch (fallback).
 """
 import logging
+
 from layer3_agentic.llm_client import llm_call
 
 logger = logging.getLogger(__name__)
@@ -51,6 +52,18 @@ CRITICAL RULES:
 3. Use [Source N] citations for every claim.
 4. Flag any uncertainty explicitly.
 5. Start your answer with a caveat about the limited information available.
+"""
+
+ABSTAIN_SENTENCE = "I cannot answer this from the provided documents."
+
+GROUNDED_SYSTEM_PROMPT = f"""You answer questions using ONLY the numbered sources provided.
+
+RULES:
+1. Every factual sentence must end with the [Source N] marker(s) that support it.
+2. Use only facts stated in the sources. Never use outside knowledge, even if you are sure.
+3. If the sources do not contain the answer, reply with exactly: "{ABSTAIN_SENTENCE}"
+   Do not guess, and do not answer a related-but-different question.
+4. Start with a direct answer in the first sentence, then add at most a few supporting sentences.
 """
 
 OUT_OF_SCOPE_RESPONSE = (
@@ -121,6 +134,19 @@ def generate_answer(
     )
 
 
+def generate_grounded(query: str, context: str, stage: str = "generator") -> str:
+    """Single-call grounded answer used by the fast path."""
+    if not context.strip():
+        return ABSTAIN_SENTENCE
+    return llm_call(
+        system_prompt=GROUNDED_SYSTEM_PROMPT,
+        user_prompt=f"Sources:\n{context}\n\nQuestion: {query}",
+        temperature=0.0,
+        max_tokens=512,
+        stage=stage,
+    )
+
+
 def _polish_draft(
     query: str,
     context: str,
@@ -148,6 +174,7 @@ def _polish_draft(
         system_prompt=POLISH_SYSTEM_PROMPT,
         user_prompt=user_message,
         temperature=0.1,
+        stage="generator",
     )
 
     logger.info(
@@ -175,6 +202,7 @@ def _generate_from_scratch(
         system_prompt=system_prompt,
         user_prompt=user_message,
         temperature=0.1,
+        stage="generator",
     )
 
     logger.info(f"Generated answer from scratch: {len(answer)} chars, partial={is_partial}")

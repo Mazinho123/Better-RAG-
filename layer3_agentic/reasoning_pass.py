@@ -6,6 +6,7 @@ reasoning trace.  This is NOT the final answer — it feeds into
 Gap Detection for evaluation.
 """
 import logging
+
 from layer3_agentic.llm_client import llm_json_call
 
 logger = logging.getLogger(__name__)
@@ -97,6 +98,7 @@ def run_reasoning_pass(
             system_prompt=REASONING_SYSTEM_PROMPT,
             user_prompt=user_msg,
             temperature=0.1,
+            stage="reasoning",
         )
 
         # Validate structure

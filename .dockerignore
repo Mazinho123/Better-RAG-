@@ -1,0 +1,14 @@
+.git
+.env
+.cache
+__pycache__
+*.pyc
+storage/*
+!storage/.gitkeep
+data/*
+!data/.gitkeep
+benchmark/.cache
+benchmark/.data
+tests
+.venv
+venv

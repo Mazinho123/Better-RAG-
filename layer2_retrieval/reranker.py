@@ -1,65 +1,48 @@
 """
 Cross-encoder reranker — re-scores candidate chunks for precise relevance.
-Single most effective technique for improving RAG accuracy.
+
+The cross-encoder reads (query, passage) pairs jointly, which is far more
+accurate than comparing independently computed embeddings.
 """
 from sentence_transformers import CrossEncoder
 
-from config import RERANKER_MODEL, RERANK_TOP_N
+from config import RERANK_TOP_N, RERANKER_MODEL
 
-# Lazy-loaded singleton
-_reranker: CrossEncoder | None = None
+_rerankers: dict[str, CrossEncoder] = {}
+
+# How many fused candidates are scored by the cross-encoder
+RERANK_POOL = 30
 
 
-def _get_reranker() -> CrossEncoder:
-    """Get or initialize the reranker model (singleton)."""
-    global _reranker
-    if _reranker is None:
-        _reranker = CrossEncoder(RERANKER_MODEL)
-    return _reranker
+def _get_reranker(model_name: str = RERANKER_MODEL) -> CrossEncoder:
+    if model_name not in _rerankers:
+        _rerankers[model_name] = CrossEncoder(model_name)
+    return _rerankers[model_name]
 
 
 def rerank(
     query: str,
     candidates: list[dict],
     top_n: int = RERANK_TOP_N,
+    pool: int = RERANK_POOL,
+    model_name: str = RERANKER_MODEL,
 ) -> list[dict]:
     """
-    Re-score candidate chunks using a cross-encoder for precise relevance.
+    Re-score the top ``pool`` candidates with a cross-encoder and return the best ``top_n``.
 
-    The cross-encoder sees (query, document) pairs together, giving much more
-    accurate relevance scores than embedding cosine similarity.
-
-    Args:
-        query: The user query
-        candidates: List of candidate dicts [{id, text, metadata, score, ...}]
-        top_n: Number of top results to return after reranking
-
-    Returns:
-        Reranked list of results, sorted by cross-encoder score
+    Each returned dict gains ``rerank_score`` (raw cross-encoder logit) and
+    ``original_score`` (the fused retrieval score).
     """
     if not candidates:
         return []
 
-    reranker = _get_reranker()
-
-    # Limit candidates to avoid excessive computation
-    candidates_to_rerank = candidates[:top_n * 2] if len(candidates) > top_n * 2 else candidates
-
-    # Build query-document pairs
-    pairs = [(query, c["text"]) for c in candidates_to_rerank]
-
-    # Get cross-encoder scores
-    scores = reranker.predict(pairs)
-
-    # Attach scores and sort
-    scored = []
-    for candidate, ce_score in zip(candidates_to_rerank, scores):
-        scored.append({
-            **candidate,
-            "rerank_score": float(ce_score),
-            "original_score": candidate.get("score", 0.0),
-        })
-
+    to_score = candidates[:pool]
+    scores = _get_reranker(model_name).predict(
+        [(query, c["text"]) for c in to_score], show_progress_bar=False
+    )
+    scored = [
+        {**c, "rerank_score": float(s), "original_score": c.get("score", 0.0)}
+        for c, s in zip(to_score, scores)
+    ]
     scored.sort(key=lambda x: x["rerank_score"], reverse=True)
-
     return scored[:top_n]

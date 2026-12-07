@@ -31,7 +31,7 @@
                 </div>
                 <h1>RAG System</h1>
             </div>
-            <span class="header-badge">Agentic • Grounded • Verified</span>
+            <a class="feature-chip" href="/static/demo/index.html">Handbook demo</a>
         </div>
         <div class="header-right">
             <div id="index-stats" class="stats-badge">
@@ -100,20 +100,9 @@
                     </svg>
                 </div>
                 <h2>Ask anything about your documents</h2>
-                <p>Upload PDFs and ask questions. Get grounded answers with citations, verified against your sources.</p>
+                <p>Upload a document to ask a question, or explore three recorded answers from the grading handbook.</p>
                 <div class="welcome-features">
-                    <div class="feature-chip">
-                        <span>🔍</span> Hybrid Search
-                    </div>
-                    <div class="feature-chip">
-                        <span>🤖</span> Agentic Retrieval
-                    </div>
-                    <div class="feature-chip">
-                        <span>📎</span> Citations
-                    </div>
-                    <div class="feature-chip">
-                        <span>✅</span> Verification
-                    </div>
+                    <a class="feature-chip" href="/static/demo/index.html">Explore the handbook demo →</a>
                 </div>
             </div>
 
@@ -162,6 +151,10 @@
                     <h3>Pipeline</h3>
                     <div class="pipeline-stats" id="pipeline-stats">
                         <div class="stat-row">
+                            <span class="stat-label">Pipeline</span>
+                            <span class="stat-value" id="stat-pipeline">—</span>
+                        </div>
+                        <div class="stat-row">
                             <span class="stat-label">Route</span>
                             <span class="stat-value" id="stat-route">—</span>
                         </div>
@@ -178,8 +171,12 @@
                             <span class="stat-value" id="stat-verdict">—</span>
                         </div>
                         <div class="stat-row">
-                            <span class="stat-label">Verification</span>
+                            <span class="stat-label">Claims Grounded (NLI)</span>
                             <span class="stat-value" id="stat-verification">—</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-label">LLM Calls / Tokens</span>
+                            <span class="stat-value" id="stat-usage">—</span>
                         </div>
                     </div>
                 </div>

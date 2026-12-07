@@ -9,6 +9,7 @@ Single LLM call that:
   5. Generates optimized search queries
 """
 import logging
+
 from layer3_agentic.llm_client import llm_json_call
 
 logger = logging.getLogger(__name__)
@@ -79,6 +80,7 @@ def analyse_query(query: str) -> dict:
             system_prompt=ROUTER_SYSTEM_PROMPT,
             user_prompt=f"User query: {query}",
             temperature=0.0,
+            stage="router",
         )
 
         # ── Validate route ──────────────────────────────────
