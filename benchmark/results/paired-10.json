@@ -1,0 +1,316 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "embedding": "BAAI/bge-small-en-v1.5",
+  "reranker": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+  "nli": "cross-encoder/nli-deberta-v3-small",
+  "calibrated": false,
+  "threshold": 0.7,
+  "dataset_sha256": "694ea65fd9935258d7c56d118179f19b5f343ca34333312226e270237ad46d56",
+  "n_questions": 10,
+  "n_answerable": 6,
+  "systems": {
+    "naive": {
+      "correct_delivered": 4,
+      "answered_without_gold_evidence": 4,
+      "declined": 0,
+      "mean_calls": 1,
+      "median_seconds": 3.87
+    },
+    "fast": {
+      "correct_delivered": 1,
+      "answered_without_gold_evidence": 0,
+      "declined": 8,
+      "mean_calls": 1,
+      "median_seconds": 16.48
+    },
+    "adaptive": {
+      "correct_delivered": 3,
+      "answered_without_gold_evidence": 1,
+      "declined": 5,
+      "mean_calls": 7.9,
+      "median_seconds": 114.5
+    }
+  },
+  "rows": [
+    {
+      "id": "5a81d51a55429903bc27b9d2",
+      "question": "Brinckerhoff, New Yorkhad a role in a CBS sitcom created by whom?",
+      "gold": "Justin Adler",
+      "answerable": false,
+      "naive": {
+        "shown": true,
+        "correct": false,
+        "calls": 1,
+        "seconds": 1.904,
+        "answer": "The CBS sitcom that featured the Brinckerhoff, New\u202fYork character was **\u201cTwo and a Half Men,\u201d** which was created by **Chuck\u202fLorre and Lee\u202fAronsohn**[Source 2]."
+      },
+      "fast": {
+        "shown": false,
+        "correct": false,
+        "calls": 1,
+        "seconds": 3.058,
+        "answer": null
+      },
+      "adaptive": {
+        "shown": false,
+        "correct": false,
+        "calls": 11,
+        "seconds": 222.274,
+        "answer": null
+      },
+      "escalated": true
+    },
+    {
+      "id": "5a863b27554299211dda2ab6",
+      "question": "Are both Disney Magazine and The Ring still in publication?",
+      "gold": "no",
+      "answerable": false,
+      "naive": {
+        "shown": true,
+        "correct": false,
+        "calls": 1,
+        "seconds": 9.098,
+        "answer": "No.\u202fBoth titles are no longer being published.  \n\n*\u202fThe Spanish edition of *The Ring* (\u201cRing\u202fEn\u202fEspa\u00f1ol\u201d) ceased publication in 1985\u202f\u2013 it ran from 1977 until that year before being discontinued\u202f[Source 1].  \n\n*\u202fThe original \u201cDisney Magazine\u201d (not to be confused with the later Disney Adventures title) is also defunct; Disney Adventures itself is described as a separate children\u2019s magazine that \u201cshould not be confused with the (now defunct) \u2018Disney Magazine\u2019\u201d\u202f[Source 2].  \n\nTherefore, neither Disney Magazine nor The Ring\u2019s Spanish version is still in print."
+      },
+      "fast": {
+        "shown": false,
+        "correct": false,
+        "calls": 1,
+        "seconds": 18.009,
+        "answer": null
+      },
+      "adaptive": {
+        "shown": false,
+        "correct": false,
+        "calls": 11,
+        "seconds": 215.353,
+        "answer": null
+      },
+      "escalated": true
+    },
+    {
+      "id": "5adff1a255429925eb1afb5e",
+      "question": "The Kilby International Awards were named after the inventor who discovered what electronics phenomenon?",
+      "gold": "integrated circuit",
+      "answerable": true,
+      "naive": {
+        "shown": true,
+        "correct": true,
+        "calls": 1,
+        "seconds": 3.744,
+        "answer": "The Kilby International Awards were named for Jack\u202fKilby, the engineer who pioneered the **integrated circuit** \u2013 the first \u201cchip\u201d that combined multiple electronic components onto a single piece of semiconductor material\u30101\u2020L1-L4\u3011."
+      },
+      "fast": {
+        "shown": true,
+        "correct": true,
+        "calls": 1,
+        "seconds": 16.226,
+        "answer": "The Kilby International Awards were named after Jack\u202fKilby, who helped realize the first integrated circuit\u202f[Source 2]."
+      },
+      "adaptive": {
+        "shown": true,
+        "correct": true,
+        "calls": 5,
+        "seconds": 69.294,
+        "answer": "The Kilby International Awards were named after Jack\u202fKilby, who helped realize the first integrated circuit\u202f[Source 2]."
+      },
+      "escalated": true
+    },
+    {
+      "id": "5a8e4a7355429917b4a5bd80",
+      "question": "What was the specialization of an American naval officer who led the aircraft of the United States Antarctic Service to photograph Cox Point?",
+      "gold": "feats of exploration",
+      "answerable": false,
+      "naive": {
+        "shown": true,
+        "correct": false,
+        "calls": 1,
+        "seconds": 5.808,
+        "answer": "The American naval officer who led the United States Antarctic Service aircraft that photographed Cox\u202fPoint was Lieutenant Commander\u202fLawrence\u202fW.\u202fCoor, a U.S. Navy pilot who flew LC\u2011130\u202fHercules aircraft during Operation\u202fDeep\u202fFreeze\u202f1970\u201171[Source 1]. His specialization was as a pilot."
+      },
+      "fast": {
+        "shown": false,
+        "correct": false,
+        "calls": 1,
+        "seconds": 15.418,
+        "answer": null
+      },
+      "adaptive": {
+        "shown": true,
+        "correct": false,
+        "calls": 11,
+        "seconds": 180.901,
+        "answer": "The officer was Lieutenant Commander Lawrence W. Coor, a U.S. Navy pilot (naval aviator) who led the aircraft that photographed Cox Point [Source 1]."
+      },
+      "escalated": true
+    },
+    {
+      "id": "5a81d1f0554299676cceb0ee",
+      "question": "Which part of Handel's Messiah covers the birth of a child who, according to the gospels of Luke and Matthew, was born in Bethlehem?",
+      "gold": "Part I",
+      "answerable": true,
+      "naive": {
+        "shown": true,
+        "correct": true,
+        "calls": 1,
+        "seconds": 1.394,
+        "answer": "Handel\u2019s **Messiah\u202fPart\u202fI** is the section that deals with the prophecy of the Messiah and his virgin birth \u2013 the birth of the child who, according to the Gospels of Luke and Matthew, was born in Bethlehem[Source 3]."
+      },
+      "fast": {
+        "shown": false,
+        "correct": false,
+        "calls": 1,
+        "seconds": 16.97,
+        "answer": null
+      },
+      "adaptive": {
+        "shown": true,
+        "correct": true,
+        "calls": 5,
+        "seconds": 53.888,
+        "answer": "Part I of Handel's Messiah covers the birth of the child (the Messiah) as described in the Gospels of Luke and Matthew [Source 3]."
+      },
+      "escalated": true
+    },
+    {
+      "id": "5ac3b39e554299204fd21e09",
+      "question": "Do Dillingham Airport and Rafael Hern\u00e1ndez Airport both handle civilian (passenger) service?",
+      "gold": "yes",
+      "answerable": true,
+      "naive": {
+        "shown": true,
+        "correct": true,
+        "calls": 1,
+        "seconds": 2.688,
+        "answer": "Yes.\u202fDillingham Airport is a public\u2011use airport in Alaska that offers scheduled passenger service\u202f[Source 2].\u202fRafael Hern\u00e1ndez Airport is a joint civil\u2011military airport in Puerto Rico that serves civilian travelers as the island\u2019s second\u2011largest international airport\u202f[Source 1]."
+      },
+      "fast": {
+        "shown": false,
+        "correct": false,
+        "calls": 1,
+        "seconds": 16.735,
+        "answer": null
+      },
+      "adaptive": {
+        "shown": true,
+        "correct": true,
+        "calls": 5,
+        "seconds": 63.022,
+        "answer": "Yes. Dillingham Airport handles civilian passenger service (it has scheduled passenger service) [Source 1]. Rafael Hern\u00e1ndez Airport also handles civilian passenger service as a joint civil\u2011military airport that serves commercial passengers [Source 9]."
+      },
+      "escalated": true
+    },
+    {
+      "id": "5ae0ead25542990adbacf6c8",
+      "question": "What is the name for plastic water-filled barriers that you might find along the MacArthur Road highway in Pennsylvania?",
+      "gold": "Jersey barrier",
+      "answerable": true,
+      "naive": {
+        "shown": true,
+        "correct": false,
+        "calls": 1,
+        "seconds": 3.986,
+        "answer": "The plastic, water\u2011filled traffic separators that are used along MacArthur Road are commonly referred to as **Jersey barriers**\u202f\u2013 the same name applied to the concrete version of the device[Source 1]."
+      },
+      "fast": {
+        "shown": true,
+        "correct": false,
+        "calls": 1,
+        "seconds": 19.215,
+        "answer": "The plastic water\u2011filled barriers are commonly called **Jersey barriers**[Source 2]."
+      },
+      "adaptive": {
+        "shown": true,
+        "correct": false,
+        "calls": 1,
+        "seconds": 19.215,
+        "answer": "The plastic water\u2011filled barriers are commonly called **Jersey barriers**[Source 2]."
+      },
+      "escalated": false
+    },
+    {
+      "id": "5ae455d45542996836b02c7b",
+      "question": "Nicholas Pinnock stars as Jason Backland in a series direccted by who ?",
+      "gold": "Hans Rosenfeldt",
+      "answerable": true,
+      "naive": {
+        "shown": true,
+        "correct": false,
+        "calls": 1,
+        "seconds": 3.699,
+        "answer": "The provided sources give information about Nicholas\u202fPinnock\u2019s acting credits, but none of them mention who directed the series in which he plays Jason\u202fBackland. Therefore, based on the available context, the director\u2019s name cannot be determined."
+      },
+      "fast": {
+        "shown": false,
+        "correct": false,
+        "calls": 1,
+        "seconds": 14.935,
+        "answer": null
+      },
+      "adaptive": {
+        "shown": false,
+        "correct": false,
+        "calls": 8,
+        "seconds": 103.536,
+        "answer": null
+      },
+      "escalated": true
+    },
+    {
+      "id": "5a820c0c554299676cceb1fc",
+      "question": "What is the name of the company that wholly owns the Value Alliance airline whose head office is within Terminal 2 of Narita International Airport?",
+      "gold": "All Nippon",
+      "answerable": false,
+      "naive": {
+        "shown": true,
+        "correct": false,
+        "calls": 1,
+        "seconds": 5.13,
+        "answer": "The airline in the Value\u202fAlliance that has its head office inside Terminal\u202f2 of Narita International Airport is **Nippon\u202fCargo\u202fAirlines Company, Limited**. This company wholly owns the airline itself[Source 2]."
+      },
+      "fast": {
+        "shown": false,
+        "correct": false,
+        "calls": 1,
+        "seconds": 12.459,
+        "answer": null
+      },
+      "adaptive": {
+        "shown": false,
+        "correct": false,
+        "calls": 14,
+        "seconds": 216.683,
+        "answer": null
+      },
+      "escalated": true
+    },
+    {
+      "id": "5a825a9d55429940e5e1a870",
+      "question": " Ruffin Horne McNeill Jr. an American football coach was named interim head coach after the suspension of a head coach that lead the team to winning seasons in every year of his what?",
+      "gold": "tenure",
+      "answerable": true,
+      "naive": {
+        "shown": true,
+        "correct": true,
+        "calls": 1,
+        "seconds": 9.815,
+        "answer": "Ruffin\u202fH.\u202fMcNeill\u202fJr. was promoted to interim head coach after the suspension (and later firing) of Mike\u202fLeach \u2013 the Texas\u202fTech head coach who had produced a winning season in every year of his tenure with the Red\u202fRaiders[Source 1]."
+      },
+      "fast": {
+        "shown": false,
+        "correct": false,
+        "calls": 1,
+        "seconds": 23.016,
+        "answer": null
+      },
+      "adaptive": {
+        "shown": false,
+        "correct": false,
+        "calls": 8,
+        "seconds": 125.459,
+        "answer": null
+      },
+      "escalated": true
+    }
+  ]
+}

@@ -11,34 +11,34 @@
   "results": {
     "BM25": {
       "dev": {
-        "recall@2": 0.5583,
-        "full@2": 0.2167,
-        "recall@5": 0.725,
-        "full@5": 0.4667,
-        "recall@10": 0.8583,
-        "full@10": 0.7333,
-        "mrr": 0.8943,
-        "ndcg@10": 0.765
+        "recall@2": 0.5917,
+        "full@2": 0.2667,
+        "recall@5": 0.7583,
+        "full@5": 0.5333,
+        "recall@10": 0.9,
+        "full@10": 0.8,
+        "mrr": 0.9,
+        "ndcg@10": 0.7917
       },
       "test": {
-        "recall@2": 0.5667,
-        "full@2": 0.2667,
-        "recall@5": 0.7167,
-        "full@5": 0.4667,
-        "recall@10": 0.8417,
-        "full@10": 0.6833,
-        "mrr": 0.8063,
-        "ndcg@10": 0.723
+        "recall@2": 0.6,
+        "full@2": 0.3,
+        "recall@5": 0.7417,
+        "full@5": 0.4833,
+        "recall@10": 0.8833,
+        "full@10": 0.7667,
+        "mrr": 0.8486,
+        "ndcg@10": 0.7674
       },
       "all": {
-        "recall@2": 0.5625,
-        "full@2": 0.2417,
-        "recall@5": 0.7208,
-        "full@5": 0.4667,
-        "recall@10": 0.85,
-        "full@10": 0.7083,
-        "mrr": 0.8503,
-        "ndcg@10": 0.744
+        "recall@2": 0.5958,
+        "full@2": 0.2833,
+        "recall@5": 0.75,
+        "full@5": 0.5083,
+        "recall@10": 0.8917,
+        "full@10": 0.7833,
+        "mrr": 0.8743,
+        "ndcg@10": 0.7795
       }
     },
     "Vector (all-MiniLM-L6-v2)": {
@@ -105,68 +105,68 @@
         "ndcg@10": 0.8617
       }
     },
-    "Vector (bge-base-en-v1.5)": {
-      "dev": {
-        "recall@2": 0.7167,
-        "full@2": 0.5167,
-        "recall@5": 0.8833,
-        "full@5": 0.7833,
-        "recall@10": 0.95,
-        "full@10": 0.9,
-        "mrr": 0.9007,
-        "ndcg@10": 0.8664
-      },
-      "test": {
-        "recall@2": 0.775,
-        "full@2": 0.55,
-        "recall@5": 0.9,
-        "full@5": 0.8,
-        "recall@10": 0.9417,
-        "full@10": 0.8833,
-        "mrr": 0.9667,
-        "ndcg@10": 0.894
-      },
-      "all": {
-        "recall@2": 0.7458,
-        "full@2": 0.5333,
-        "recall@5": 0.8917,
-        "full@5": 0.7917,
-        "recall@10": 0.9458,
-        "full@10": 0.8917,
-        "mrr": 0.9337,
-        "ndcg@10": 0.8802
-      }
-    },
     "Hybrid RRF (bge-small-en-v1.5 + BM25)": {
       "dev": {
-        "recall@2": 0.675,
+        "recall@2": 0.6667,
         "full@2": 0.4167,
-        "recall@5": 0.8583,
-        "full@5": 0.7333,
+        "recall@5": 0.8833,
+        "full@5": 0.7667,
         "recall@10": 0.9333,
         "full@10": 0.8667,
-        "mrr": 0.9111,
-        "ndcg@10": 0.8493
+        "mrr": 0.9053,
+        "ndcg@10": 0.8478
       },
       "test": {
         "recall@2": 0.7167,
-        "full@2": 0.4667,
+        "full@2": 0.45,
         "recall@5": 0.8583,
         "full@5": 0.7167,
         "recall@10": 0.9167,
         "full@10": 0.8333,
-        "mrr": 0.9422,
-        "ndcg@10": 0.8572
+        "mrr": 0.945,
+        "ndcg@10": 0.8583
       },
       "all": {
-        "recall@2": 0.6958,
-        "full@2": 0.4417,
-        "recall@5": 0.8583,
-        "full@5": 0.725,
+        "recall@2": 0.6917,
+        "full@2": 0.4333,
+        "recall@5": 0.8708,
+        "full@5": 0.7417,
         "recall@10": 0.925,
         "full@10": 0.85,
-        "mrr": 0.9267,
-        "ndcg@10": 0.8533
+        "mrr": 0.9251,
+        "ndcg@10": 0.8531
+      }
+    },
+    "Vector (bge-small-en-v1.5) + rerank (MiniLM-L6 CE)": {
+      "dev": {
+        "recall@2": 0.675,
+        "full@2": 0.4333,
+        "recall@5": 0.875,
+        "full@5": 0.75,
+        "recall@10": 0.95,
+        "full@10": 0.9,
+        "mrr": 0.925,
+        "ndcg@10": 0.8637
+      },
+      "test": {
+        "recall@2": 0.7333,
+        "full@2": 0.4833,
+        "recall@5": 0.8667,
+        "full@5": 0.7333,
+        "recall@10": 0.9417,
+        "full@10": 0.8833,
+        "mrr": 0.9556,
+        "ndcg@10": 0.8792
+      },
+      "all": {
+        "recall@2": 0.7042,
+        "full@2": 0.4583,
+        "recall@5": 0.8708,
+        "full@5": 0.7417,
+        "recall@10": 0.9458,
+        "full@10": 0.8917,
+        "mrr": 0.9403,
+        "ndcg@10": 0.8714
       }
     },
     "Hybrid + rerank (MiniLM-L6 CE)": {
@@ -232,12 +232,44 @@
         "mrr": 0.9639,
         "ndcg@10": 0.8805
       }
+    },
+    "Vector (bge-base-en-v1.5)": {
+      "dev": {
+        "recall@2": 0.7167,
+        "full@2": 0.5167,
+        "recall@5": 0.8833,
+        "full@5": 0.7833,
+        "recall@10": 0.95,
+        "full@10": 0.9,
+        "mrr": 0.9007,
+        "ndcg@10": 0.8664
+      },
+      "test": {
+        "recall@2": 0.775,
+        "full@2": 0.55,
+        "recall@5": 0.9,
+        "full@5": 0.8,
+        "recall@10": 0.9417,
+        "full@10": 0.8833,
+        "mrr": 0.9667,
+        "ndcg@10": 0.894
+      },
+      "all": {
+        "recall@2": 0.7458,
+        "full@2": 0.5333,
+        "recall@5": 0.8917,
+        "full@5": 0.7917,
+        "recall@10": 0.9458,
+        "full@10": 0.8917,
+        "mrr": 0.9337,
+        "ndcg@10": 0.8802
+      }
     }
   },
   "full@5_by_type_test": {
     "BM25": {
       "bridge": 0.3778,
-      "comparison": 0.7333
+      "comparison": 0.8
     },
     "Vector (all-MiniLM-L6-v2)": {
       "bridge": 0.5111,
@@ -247,12 +279,12 @@
       "bridge": 0.6667,
       "comparison": 1.0
     },
-    "Vector (bge-base-en-v1.5)": {
-      "bridge": 0.7333,
-      "comparison": 1.0
-    },
     "Hybrid RRF (bge-small-en-v1.5 + BM25)": {
       "bridge": 0.6222,
+      "comparison": 1.0
+    },
+    "Vector (bge-small-en-v1.5) + rerank (MiniLM-L6 CE)": {
+      "bridge": 0.6444,
       "comparison": 1.0
     },
     "Hybrid + rerank (MiniLM-L6 CE)": {
@@ -262,13 +294,18 @@
     "Hybrid + rerank (MiniLM-L12 CE)": {
       "bridge": 0.6444,
       "comparison": 1.0
+    },
+    "Vector (bge-base-en-v1.5)": {
+      "bridge": 0.7333,
+      "comparison": 1.0
     }
   },
   "timings_s": {
-    "all-MiniLM-L6-v2": 60.4,
-    "bge-small-en-v1.5": 97.1,
-    "bge-base-en-v1.5": 398.5,
-    "MiniLM-L6 CE": 335.4,
-    "MiniLM-L12 CE": 419.8
+    "all-MiniLM-L6-v2": 52.0,
+    "bge-small-en-v1.5": 114.1,
+    "vector+rerank": 223.2,
+    "MiniLM-L6 CE": 223.8,
+    "MiniLM-L12 CE": 487.3,
+    "bge-base-en-v1.5": 315.3
   }
 }
