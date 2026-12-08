@@ -9,8 +9,9 @@ Evaluates three things:
 If gaps are found, returns structured feedback to guide the retry loop.
 """
 import logging
-from layer3_agentic.llm_client import llm_json_call
+
 from config import JUDGE_SUFFICIENCY_THRESHOLD
+from layer3_agentic.llm_client import llm_json_call
 
 logger = logging.getLogger(__name__)
 
@@ -111,7 +112,7 @@ def detect_gaps(
 
         user_msg = (
             f"User query: {query}\n\n"
-            f"Evidence chain:\n{evidence_chain[:3000]}\n\n"
+            f"Evidence chain:\n{evidence_chain}\n\n"
             f"Draft answer:\n{draft_answer}\n"
             f"{trace_text}"
             f"{claims_text}"
@@ -121,6 +122,7 @@ def detect_gaps(
             system_prompt=GAP_DETECTION_PROMPT,
             user_prompt=user_msg,
             temperature=0.0,
+            stage="judge",
         )
 
         # ── Validate ────────────────────────────────────────
@@ -158,21 +160,24 @@ def detect_gaps(
         return result
 
     except Exception as e:
-        logger.warning(f"Gap detection failed, assuming sufficient: {e}")
-        return _empty_verdict("sufficient", f"Gap detection error: {e}")
+        # Fail closed: an evaluator error must never be read as "all good".
+        # "error" is not retried (the failure is usually persistent, e.g. quota)
+        # and contributes zero confidence downstream.
+        logger.warning(f"Gap detection failed; marking verdict as error: {e}")
+        return _empty_verdict("error", f"Gap detection error: {e}")
 
 
 def _empty_verdict(verdict: str, reasoning: str) -> dict:
     """Build a default verdict."""
     return {
         "verdict": verdict,
-        "confidence": 0.0 if verdict == "insufficient" else 0.5,
+        "confidence": 0.5 if verdict == "sufficient" else 0.0,
         "context_sufficiency": {"score": 0.0, "missing_info": reasoning},
         "reasoning_gaps": [],
         "overall_reasoning": reasoning,
         "retry_recommendation": {
-            "should_retry": verdict != "sufficient",
-            "retry_type": "retrieval" if verdict != "sufficient" else "none",
+            "should_retry": verdict in ("has_gaps", "insufficient"),
+            "retry_type": "retrieval" if verdict in ("has_gaps", "insufficient") else "none",
             "refined_queries": [],
         },
     }

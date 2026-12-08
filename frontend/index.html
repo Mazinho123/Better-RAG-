@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="RAG System — Intelligent document Q&A with citations, confidence scoring, and agentic retrieval">
-    <title>RAG System — Intelligent Document Q&A</title>
+    <title>Document QA · Ask your sources</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -29,9 +29,9 @@
                         <polyline points="2 12 12 17 22 12"></polyline>
                     </svg>
                 </div>
-                <h1>RAG System</h1>
+                <h1>Document QA</h1>
             </div>
-            <span class="header-badge">Agentic • Grounded • Verified</span>
+            <a class="feature-chip" href="/static/demo/index.html">Handbook demo</a>
         </div>
         <div class="header-right">
             <div id="index-stats" class="stats-badge">
@@ -59,8 +59,8 @@
                     <div class="upload-icon">
                         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
                     </div>
-                    <p class="upload-text">Drop PDF here or <span class="upload-link">browse</span></p>
-                    <p class="upload-hint">PDF, TXT, DOCX, HTML</p>
+                    <p class="upload-text">Drop a file here or <span class="upload-link">browse</span></p>
+                    <p class="upload-hint">PDF, TXT, Markdown, DOCX, HTML</p>
                     <input type="file" id="file-input" accept=".pdf,.txt,.md,.docx,.html,.htm" hidden>
                 </div>
 
@@ -100,20 +100,9 @@
                     </svg>
                 </div>
                 <h2>Ask anything about your documents</h2>
-                <p>Upload PDFs and ask questions. Get grounded answers with citations, verified against your sources.</p>
+                <p>Upload a document to ask a question, or explore three recorded answers from the grading handbook.</p>
                 <div class="welcome-features">
-                    <div class="feature-chip">
-                        <span>🔍</span> Hybrid Search
-                    </div>
-                    <div class="feature-chip">
-                        <span>🤖</span> Agentic Retrieval
-                    </div>
-                    <div class="feature-chip">
-                        <span>📎</span> Citations
-                    </div>
-                    <div class="feature-chip">
-                        <span>✅</span> Verification
-                    </div>
+                    <a class="feature-chip" href="/static/demo/index.html">Explore the handbook demo →</a>
                 </div>
             </div>
 
@@ -162,6 +151,10 @@
                     <h3>Pipeline</h3>
                     <div class="pipeline-stats" id="pipeline-stats">
                         <div class="stat-row">
+                            <span class="stat-label">Pipeline</span>
+                            <span class="stat-value" id="stat-pipeline">—</span>
+                        </div>
+                        <div class="stat-row">
                             <span class="stat-label">Route</span>
                             <span class="stat-value" id="stat-route">—</span>
                         </div>
@@ -178,8 +171,12 @@
                             <span class="stat-value" id="stat-verdict">—</span>
                         </div>
                         <div class="stat-row">
-                            <span class="stat-label">Verification</span>
+                            <span class="stat-label">Claims Grounded (NLI)</span>
                             <span class="stat-value" id="stat-verification">—</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-label">LLM Calls / Tokens</span>
+                            <span class="stat-value" id="stat-usage">—</span>
                         </div>
                     </div>
                 </div>

@@ -4,11 +4,9 @@ PDF is the primary supported format.
 """
 import io
 import re
-from pathlib import Path
 from dataclasses import dataclass, field
-from typing import Optional
+from pathlib import Path
 
-import httpx
 from bs4 import BeautifulSoup
 
 
@@ -156,12 +154,10 @@ def parse_html(file_path: str | Path = "", file_bytes: bytes | None = None, html
 
 
 async def parse_url(url: str) -> ParsedDocument:
-    """Fetch and parse a web page."""
-    async with httpx.AsyncClient(follow_redirects=True, timeout=30) as client:
-        response = await client.get(url, headers={
-            "User-Agent": "Mozilla/5.0 (compatible; RAGBot/1.0)"
-        })
-        response.raise_for_status()
+    """Fetch and parse a web page (public addresses only; see url_guard)."""
+    from layer1_data.url_guard import safe_fetch
+
+    response = await safe_fetch(url)
 
     doc = parse_html(html_content=response.text)
     doc.source = url

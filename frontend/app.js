@@ -39,6 +39,10 @@ document.addEventListener('DOMContentLoaded', () => {
 // ═══════════════════════════════════════════════════════
 
 function setupUpload() {
+    docList.addEventListener('click', event => {
+        const row = event.target.closest('.doc-delete')?.closest('.doc-item');
+        if (row) deleteDocument(row.dataset.source);
+    });
     // Click to browse
     uploadZone.addEventListener('click', () => fileInput.click());
 
@@ -146,7 +150,7 @@ async function loadDocuments() {
                         <div class="doc-name" title="${escapeHtml(doc.source)}">${escapeHtml(name)}</div>
                         <div class="doc-meta">${doc.chunk_count} chunks</div>
                     </div>
-                    <button class="icon-btn doc-delete" onclick="deleteDocument('${escapeJs(doc.source)}')" title="Delete">
+                    <button class="icon-btn doc-delete" title="Delete">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                     </button>
                 </div>
@@ -282,20 +286,36 @@ function addAssistantMessage(data) {
 
     // Confidence badge
     const conf = data.confidence;
+    const icon = { confident: '✓', cautious: '⚠', out_of_scope: 'ℹ' }[conf.status] || '✗';
     const confBadge = `
-        <div class="msg-confidence ${conf.status}">
-            ${conf.status === 'confident' ? '✓' : conf.status === 'cautious' ? '⚠' : '✗'}
-            ${Math.round(conf.score * 100)}% ${conf.status}
+        <div class="msg-confidence ${escapeHtml(conf.status)}" title="${escapeHtml(conf.reasoning || '')}">
+            ${icon} ${Math.round(conf.score * 100)}% ${escapeHtml(conf.status.replace('_', ' '))}
         </div>
     `;
+
+    // When the system abstains, the low-confidence draft is available on request
+    const withheld = data.withheld_answer ? `
+        <details class="withheld-answer">
+            <summary>Show the withheld low-confidence draft</summary>
+            ${formatAnswer(data.withheld_answer)}
+        </details>
+    ` : '';
 
     div.innerHTML = `
         <div class="message-bubble">
             ${formattedAnswer}
+            ${withheld}
             ${confBadge}
         </div>
     `;
 
+    div.addEventListener('click', event => {
+        const marker = event.target.closest('.citation-marker');
+        if (marker) {
+            updateMetaPanel(data);
+            scrollToCitation(marker.dataset.number);
+        }
+    });
     chatMessages.appendChild(div);
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
@@ -327,7 +347,7 @@ function formatAnswer(text) {
     let formatted = escapeHtml(text);
     formatted = formatted.replace(
         /\[Source (\d+)\]/g,
-        '<span class="citation-marker" title="View source $1" onclick="scrollToCitation($1)">$1</span>'
+        '<button type="button" class="citation-marker" title="View source $1" data-number="$1">$1</button>'
     );
 
     // Convert newlines to paragraphs
@@ -360,7 +380,7 @@ function updateMetaPanel(data) {
 
     const gaugeFill = $('#gauge-fill');
     gaugeFill.style.strokeDashoffset = offset;
-    gaugeFill.className = `gauge-fill ${conf.status}`;
+    gaugeFill.setAttribute('class', `gauge-fill ${conf.status}`);
 
     $('#gauge-value').textContent = `${percentage}%`;
     const gaugeLabel = $('#gauge-label');
@@ -369,6 +389,7 @@ function updateMetaPanel(data) {
 
     // Pipeline stats
     const meta = data.metadata;
+    $('#stat-pipeline').textContent = meta.pipeline || '—';
     $('#stat-route').textContent = meta.route || '—';
     $('#stat-chunks').textContent = meta.chunks_used || '0';
     $('#stat-retries').textContent = meta.retries || '0';
@@ -376,7 +397,14 @@ function updateMetaPanel(data) {
 
     const verif = data.verification;
     const verifPct = Math.round((verif.supported_ratio || 0) * 100);
-    $('#stat-verification').textContent = `${verifPct}% supported`;
+    const nClaims = (verif.claims || []).length;
+    $('#stat-verification').textContent = nClaims
+        ? `${verifPct}% of ${nClaims} claims`
+        : '—';
+    const usage = meta.usage || {};
+    $('#stat-usage').textContent = usage.calls !== undefined
+        ? `${usage.calls} / ${(usage.total_tokens || 0).toLocaleString()}`
+        : '—';
 
     // Set route badge color
     const routeEl = $('#stat-route');
@@ -438,11 +466,7 @@ function getDocIcon(type) {
 function escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text;
-    return div.innerHTML;
-}
-
-function escapeJs(text) {
-    return text.replace(/'/g, "\\'").replace(/\\/g, "\\\\");
+    return div.innerHTML.replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 }
 
 function showToast(message, type = 'info') {

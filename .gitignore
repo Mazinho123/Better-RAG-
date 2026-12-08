@@ -33,6 +33,12 @@ venv.bak/
 storage/chroma/
 storage/bm25_index.pkl
 storage/*.pkl
+storage/*.json
+storage/*.sqlite
+
+# ─── Benchmark (downloaded data, isolated indexes, raw run logs) ─────────────
+benchmark/.data/
+benchmark/.cache/
 
 # ─── Data Directory (user documents — do not commit) ─────────────────────────
 # Keep the directory itself tracked via .gitkeep, but exclude actual documents

@@ -1029,3 +1029,18 @@ body {
         box-shadow: 8px 0 32px rgba(0, 0, 0, 0.4);
     }
 }
+
+/* Abstention: the withheld low-confidence draft */
+.withheld-answer {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border: 1px dashed var(--red-400);
+    border-radius: 8px;
+    opacity: 0.85;
+}
+.withheld-answer summary {
+    cursor: pointer;
+    font-size: 0.85em;
+    color: var(--red-400);
+}
+.msg-confidence.out_of_scope { opacity: 0.8; }

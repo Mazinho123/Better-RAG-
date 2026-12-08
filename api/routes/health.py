@@ -2,14 +2,15 @@
 Health check route.
 """
 from fastapi import APIRouter
-from api.models import HealthResponse, IndexStatsResponse, DocumentInfo
+
+from api.models import DocumentInfo, HealthResponse, IndexStatsResponse
 from layer1_data.indexer import get_index_stats
 
 router = APIRouter()
 
 
 @router.get("/health", response_model=HealthResponse)
-async def health():
+def health():
     """System health check with index stats."""
     try:
         stats = get_index_stats()

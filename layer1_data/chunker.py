@@ -2,13 +2,13 @@
 Document chunker — splits parsed documents into retrieval-friendly chunks.
 Uses recursive character splitting with semantic boundaries.
 """
+import hashlib
 import re
-import uuid
 from dataclasses import dataclass, field
 
 import tiktoken
 
-from config import CHUNK_SIZE, CHUNK_OVERLAP, MIN_CHUNK_SIZE
+from config import CHUNK_OVERLAP, CHUNK_SIZE, MIN_CHUNK_SIZE
 
 
 @dataclass
@@ -77,8 +77,9 @@ def chunk_document(
     if chunk_overlap > 0 and len(chunks_text) > 1:
         chunks_text = _add_overlap(chunks_text, chunk_overlap)
 
-    # Filter out tiny chunks
-    chunks_text = [c for c in chunks_text if count_tokens(c) >= MIN_CHUNK_SIZE]
+    # Merge tiny fragments into a neighbour instead of discarding them, so short
+    # documents (or short trailing sections) are never silently dropped.
+    chunks_text = _merge_tiny_chunks(chunks_text, MIN_CHUNK_SIZE)
 
     # Step 6: Build Chunk objects with metadata
     # Prepend title for context
@@ -96,7 +97,8 @@ def chunk_document(
 
     chunks = []
     for i, chunk_text in enumerate(chunks_text):
-        chunk_id = str(uuid.uuid4())
+        # Deterministic ID: re-ingesting the same document upserts, never duplicates
+        chunk_id = _chunk_id(source, page_num, i, chunk_text)
         meta = {**base_metadata, "chunk_index": i, "total_chunks": len(chunks_text)}
         chunks.append(Chunk(
             chunk_id=chunk_id,
@@ -134,6 +136,27 @@ def chunk_document_by_pages(
         all_chunks.extend(page_chunks)
 
     return all_chunks
+
+
+def _chunk_id(source: str, page_num: int | None, index: int, text: str) -> str:
+    digest = hashlib.sha1(f"{source}|{page_num}|{index}|{text}".encode()).hexdigest()
+    return digest[:32]
+
+
+def _merge_tiny_chunks(chunks: list[str], min_tokens: int) -> list[str]:
+    """Fold chunks smaller than ``min_tokens`` into the previous (or next) chunk."""
+    if len(chunks) <= 1:
+        return chunks
+    merged: list[str] = []
+    for chunk in chunks:
+        if merged and count_tokens(chunk) < min_tokens:
+            merged[-1] = f"{merged[-1]}\n\n{chunk}"
+        else:
+            merged.append(chunk)
+    if len(merged) > 1 and count_tokens(merged[0]) < min_tokens:
+        merged[1] = f"{merged[0]}\n\n{merged[1]}"
+        merged.pop(0)
+    return merged
 
 
 def _split_into_sentences(text: str) -> list[str]:

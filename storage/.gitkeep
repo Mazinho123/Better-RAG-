@@ -1,0 +1,13 @@
+# Storage directory
+
+This directory is created automatically at runtime and contains the persisted vector and BM25 indexes.
+
+**It is gitignored** — the indexes are generated when you run the indexer:
+
+```bash
+python -m layer1_data.indexer
+```
+
+After ingestion, this directory will contain:
+- `chroma/` — ChromaDB vector store
+- `bm25_index.pkl` — serialized BM25 index

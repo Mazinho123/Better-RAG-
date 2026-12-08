@@ -6,8 +6,10 @@ then restructures chunks into a logical evidence chain grouped
 by sub-question / claim rather than raw relevance score.
 """
 import logging
-from layer2_retrieval.context_packer import pack_context, count_tokens
+import os
+
 from config import CONTEXT_TOKEN_BUDGET
+from layer2_retrieval.context_packer import count_tokens, pack_context
 
 logger = logging.getLogger(__name__)
 
@@ -72,10 +74,15 @@ def _build_grouped_chain(
     all_chunks = []
     citation_counter = 0
     total_tokens = 0
+    seen: set[str] = set()  # a chunk found by several steps is cited once
+    # Every step gets a fair share of the budget, so step 1 cannot crowd out
+    # the evidence for later steps (e.g. the second entity in a comparison).
+    per_step_budget = _per_step_budget(step_results, token_budget)
 
     for sr in step_results:
         if not sr["chunks"]:
             continue
+        step_tokens = 0
 
         group_header = f"═══ Evidence Group {sr['step']}: {sr['query'][:80]} ═══\n"
         header_tokens = count_tokens(group_header)
@@ -87,12 +94,17 @@ def _build_grouped_chain(
         total_tokens += header_tokens
 
         for chunk in sr["chunks"]:
-            citation_counter += 1
-            formatted = _format_chunk(chunk, citation_counter)
+            if chunk["id"] in seen:
+                continue
+            formatted = _format_chunk(chunk, citation_counter + 1)
             chunk_tokens = count_tokens(formatted)
 
-            if total_tokens + chunk_tokens > token_budget:
+            if (total_tokens + chunk_tokens > token_budget
+                    or step_tokens + chunk_tokens > per_step_budget):
                 break
+            step_tokens += chunk_tokens
+            seen.add(chunk["id"])
+            citation_counter += 1
 
             chain_parts.append(formatted)
             all_chunks.append({**chunk, "citation_num": citation_counter})
@@ -114,13 +126,18 @@ def _build_sequential_chain(
     all_chunks = []
     citation_counter = 0
     total_tokens = 0
+    seen: set[str] = set()  # a chunk found by several steps is cited once
+    # Every step gets a fair share of the budget, so step 1 cannot crowd out
+    # the evidence for later steps (e.g. the second entity in a comparison).
+    per_step_budget = _per_step_budget(step_results, token_budget)
 
     for i, sr in enumerate(step_results):
         if not sr["chunks"]:
             continue
+        step_tokens = 0
 
         if i > 0:
-            link = f"\n→ Building on the above, next step:\n"
+            link = "\n→ Building on the above, next step:\n"
             chain_parts.append(link)
             total_tokens += count_tokens(link)
 
@@ -129,12 +146,17 @@ def _build_sequential_chain(
         total_tokens += count_tokens(step_header)
 
         for chunk in sr["chunks"]:
-            citation_counter += 1
-            formatted = _format_chunk(chunk, citation_counter)
+            if chunk["id"] in seen:
+                continue
+            formatted = _format_chunk(chunk, citation_counter + 1)
             chunk_tokens = count_tokens(formatted)
 
-            if total_tokens + chunk_tokens > token_budget:
+            if (total_tokens + chunk_tokens > token_budget
+                    or step_tokens + chunk_tokens > per_step_budget):
                 break
+            step_tokens += chunk_tokens
+            seen.add(chunk["id"])
+            citation_counter += 1
 
             chain_parts.append(formatted)
             all_chunks.append({**chunk, "citation_num": citation_counter})
@@ -188,13 +210,17 @@ def _build_relevance_chain(
 # ── Helpers ─────────────────────────────────────────────────
 
 
+def _per_step_budget(step_results: list[dict], token_budget: int) -> int:
+    non_empty = sum(1 for sr in step_results if sr["chunks"])
+    return token_budget // max(1, non_empty)
+
+
 def _format_chunk(chunk: dict, citation_num: int) -> str:
     """Format a single chunk with a citation marker."""
     source = chunk.get("metadata", {}).get("source", "unknown")
     page = chunk.get("metadata", {}).get("page_num", "")
     title = chunk.get("metadata", {}).get("title", "")
 
-    import os
     header_parts = [f"[Source {citation_num}]"]
     if title:
         header_parts.append(f"Title: {title}")

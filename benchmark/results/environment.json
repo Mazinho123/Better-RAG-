@@ -1,0 +1,29 @@
+{
+  "python": "3.14.2",
+  "os": "Windows",
+  "packages": {
+    "torch": "2.12.0",
+    "transformers": "4.57.6",
+    "sentence-transformers": "5.2.0",
+    "rank-bm25": "0.2.2",
+    "chromadb": "1.5.5",
+    "numpy": "2.4.1",
+    "tiktoken": "0.12.0",
+    "groq": "0.37.1"
+  },
+  "local_model_revisions": {
+    "BAAI/bge-base-en-v1.5": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+    "BAAI/bge-small-en-v1.5": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+    "cross-encoder/ms-marco-MiniLM-L-12-v2": "7b0235231ca2674cb8ca8f022859a6eba2b1c968",
+    "cross-encoder/ms-marco-MiniLM-L-6-v2": "233902d25c440f23af6f7d6e94d2946bac0bee0a",
+    "cross-encoder/nli-deberta-v3-small": "fa2804872c3b4bd748f38c0185cc85775361e735",
+    "sentence-transformers/all-MiniLM-L6-v2": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+  },
+  "hotpotqa_parquet_sha256": "c20b638ca82b21d04fe12e14ff417ad05153d4d215a65de54497fca4e972f7c6",
+  "built_dataset_sha256": "694ea65fd9935258d7c56d118179f19b5f343ca34333312226e270237ad46d56",
+  "generation_model": "openai/gpt-oss-120b",
+  "llm_cache": false,
+  "fallback_to_ollama": false,
+  "confidence_method": "heuristic",
+  "seed": 13
+}

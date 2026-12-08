@@ -7,12 +7,14 @@ the mechanism hint from the planner.
 """
 import logging
 
-from layer2_retrieval.vector_search import vector_search
+from config import BM25_WEIGHT, VECTOR_WEIGHT
 from layer2_retrieval.bm25_search import bm25_search
+from layer2_retrieval.context_packer import pack_context
+from layer2_retrieval.filters import validate_filter
 from layer2_retrieval.hybrid_fusion import reciprocal_rank_fusion
 from layer2_retrieval.reranker import rerank
-from layer2_retrieval.context_packer import pack_context
-from config import VECTOR_WEIGHT, BM25_WEIGHT
+from layer2_retrieval.vector_search import vector_search
+from layer3_agentic.llm_client import llm_json_call
 
 logger = logging.getLogger(__name__)
 
@@ -55,19 +57,27 @@ def retrieve_stepwise(
         search_query = plan_step["search_query"]
         mechanism = plan_step.get("mechanism", "balanced")
         depends_on = plan_step.get("depends_on")
-        step_filter = plan_step.get("metadata_filter") or metadata_filter
+        # A caller-supplied filter always wins over one invented by the planner
+        step_filter = validate_filter(metadata_filter) or validate_filter(
+            plan_step.get("metadata_filter")
+        )
 
-        # If this step depends on a prior one, augment the query
+        # If this step depends on a prior one, rewrite its query using what the
+        # prior step actually found (e.g. resolve "the director of X" to a name).
         if depends_on and depends_on in step_lookup:
-            prior_ctx = step_lookup[depends_on].get("context", "")
-            if prior_ctx:
-                search_query = f"{search_query} | context: {prior_ctx[:300]}"
+            prior = step_lookup[depends_on]
+            search_query = _rewrite_dependent_query(
+                description=plan_step.get("description", ""),
+                search_query=search_query,
+                prior_query=prior["query"],
+                prior_chunks=prior["chunks"],
+            )
 
         logger.info(
             f"Step {step_num}: '{search_query[:60]}...' (mechanism={mechanism})"
         )
 
-        chunks = _retrieve_single(
+        chunks = retrieve_ranked(
             query=search_query,
             mechanism=mechanism,
             metadata_filter=step_filter,
@@ -96,7 +106,7 @@ def retrieve_stepwise(
     return step_results
 
 
-def _retrieve_single(
+def retrieve_ranked(
     query: str,
     mechanism: str = "balanced",
     metadata_filter: dict | None = None,
@@ -112,7 +122,7 @@ def _retrieve_single(
     logger.debug(f"  Vector: {len(vec_results)} results")
 
     # Step 2: BM25 search
-    bm25_results = bm25_search(query)
+    bm25_results = bm25_search(query, metadata_filter=metadata_filter)
     logger.debug(f"  BM25: {len(bm25_results)} results")
 
     # Step 3: Hybrid fusion with mechanism-specific weights
@@ -132,19 +142,65 @@ def _retrieve_single(
     return reranked
 
 
+HOP_REWRITE_PROMPT = """You write search queries for step N of a multi-hop retrieval plan.
+You are given what step N must find, its draft query, and passages retrieved by the
+step it depends on. Resolve references to earlier findings (names, dates, titles)
+into a concrete, self-contained search query.
+
+Return JSON: {"search_query": "..."}
+If the passages do not resolve the reference, return the draft query unchanged."""
+
+
+def _rewrite_dependent_query(
+    description: str,
+    search_query: str,
+    prior_query: str,
+    prior_chunks: list[dict],
+) -> str:
+    """Rewrite a dependent step's query from the prior step's top passages."""
+    if not prior_chunks:
+        return search_query
+    passages = "\n\n".join(c["text"][:600] for c in prior_chunks[:3])
+    try:
+        result = llm_json_call(
+            system_prompt=HOP_REWRITE_PROMPT,
+            user_prompt=(
+                f"Step goal: {description}\nDraft query: {search_query}\n"
+                f"Previous step query: {prior_query}\n\n"
+                f"Previous step passages:\n{passages}"
+            ),
+            temperature=0.0,
+            max_tokens=512,
+            stage="hop_rewrite",
+        )
+        rewritten = str(result.get("search_query", "")).strip()
+        return rewritten or search_query
+    except Exception as e:
+        logger.warning(f"Dependent query rewrite failed, using draft query: {e}")
+        return search_query
+
+
 def _topological_sort(steps: list[dict]) -> list[dict]:
-    """Sort steps so dependencies come first."""
+    """
+    Sort steps so dependencies come first. Plans come from an LLM, so cycles and
+    self-references are possible: a dependency that would close a cycle is dropped.
+    """
     by_num = {s["step"]: s for s in steps}
-    visited = set()
+    visited: set = set()
+    in_progress: set = set()
     ordered = []
 
     def visit(step):
         num = step["step"]
         if num in visited:
             return
+        in_progress.add(num)
         dep = step.get("depends_on")
-        if dep and dep in by_num and dep not in visited:
+        if dep in in_progress:
+            step["depends_on"] = None  # break the cycle
+        elif dep and dep in by_num and dep not in visited:
             visit(by_num[dep])
+        in_progress.discard(num)
         visited.add(num)
         ordered.append(step)
 
@@ -152,30 +208,3 @@ def _topological_sort(steps: list[dict]) -> list[dict]:
         visit(s)
 
     return ordered
-
-
-# ── Backward-compat wrapper ─────────────────────────────
-def retrieve(query: str, metadata_filter: dict | None = None) -> tuple[str, list[dict]]:
-    """Legacy wrapper: single-query retrieval returning packed context."""
-    chunks = _retrieve_single(query, "balanced", metadata_filter)
-    if not chunks:
-        return "", []
-    context, included = pack_context(chunks)
-    return context, included
-
-
-def retrieve_multi(queries: list[str], metadata_filter: dict | None = None) -> tuple[str, list[dict]]:
-    """Legacy wrapper: multi-query retrieval."""
-    all_chunks = []
-    seen_ids = set()
-    for q in queries:
-        chunks = _retrieve_single(q, "balanced", metadata_filter)
-        for c in chunks:
-            if c["id"] not in seen_ids:
-                seen_ids.add(c["id"])
-                all_chunks.append(c)
-    if not all_chunks:
-        return "", []
-    all_chunks.sort(key=lambda x: x.get("rerank_score", 0), reverse=True)
-    context, included = pack_context(all_chunks)
-    return context, included

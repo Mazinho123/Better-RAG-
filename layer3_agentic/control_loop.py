@@ -21,12 +21,12 @@ import logging
 from dataclasses import dataclass, field
 
 from config import MAX_RETRIES
-from layer3_agentic.router import analyse_query
-from layer3_agentic.planner import create_retrieval_plan
-from layer3_agentic.retriever_agent import retrieve_stepwise
 from layer3_agentic.evidence_chain import build_evidence_chain
-from layer3_agentic.reasoning_pass import run_reasoning_pass
 from layer3_agentic.judge import detect_gaps
+from layer3_agentic.planner import create_retrieval_plan
+from layer3_agentic.reasoning_pass import run_reasoning_pass
+from layer3_agentic.retriever_agent import retrieve_stepwise
+from layer3_agentic.router import analyse_query
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +37,7 @@ class ControlState:
 
     # ── Input ───────────────────────────────────────────────
     original_query: str
+    metadata_filter: dict | None = None
 
     # ── Stage 1: Query Analysis ─────────────────────────────
     route: str = "simple"
@@ -69,6 +70,7 @@ class ControlState:
     gap_confidence: float = 0.0
     reasoning_gaps: list[dict] = field(default_factory=list)
     gap_reasoning: str = ""
+    retry_queries: list[str] = field(default_factory=list)
 
     # ── Control ─────────────────────────────────────────────
     retries: int = 0
@@ -93,14 +95,17 @@ class ControlState:
         return self.gap_reasoning
 
 
-def run_control_loop(query: str) -> ControlState:
+def run_control_loop(query: str, metadata_filter: dict | None = None) -> ControlState:
     """
-    Execute the full 8-stage pipeline with gap-detection retry loop.
+    Execute the full pipeline with a gap-detection retry loop.
+
+    Evidence accumulates across retries: each retry *adds* the results of the
+    gap-filling queries to what was already found, then re-reasons over the union.
 
     Returns:
         ControlState with all stage outputs populated.
     """
-    state = ControlState(original_query=query)
+    state = ControlState(original_query=query, metadata_filter=metadata_filter)
 
     # ══════════════════════════════════════════════════════════
     # Stage 1 — Query + Reasoning Type
@@ -132,33 +137,32 @@ def run_control_loop(query: str) -> ControlState:
         state.gap_verdict in ("has_gaps", "insufficient")
         and state.retries < MAX_RETRIES
     ):
-        state.retries += 1
         logger.info(
-            f"═══ Retry {state.retries}/{MAX_RETRIES} ═══  "
+            f"═══ Retry {state.retries + 1}/{MAX_RETRIES} ═══  "
             f"verdict={state.gap_verdict}, gaps={len(state.reasoning_gaps)}"
         )
 
-        # Get refined queries from gap detection
-        retry_rec = _extract_retry_queries(state)
-        if retry_rec:
-            state.all_queries_tried.extend(retry_rec)
-            search_queries = retry_rec
-        else:
-            # Fallback: use original query
-            search_queries = [query]
+        # Get refined queries from gap detection. Re-running queries we have
+        # already tried would return the same chunks, so stop instead.
+        search_queries = _extract_retry_queries(state)
+        if not search_queries:
+            logger.info("No new gap-filling queries; stopping retries")
+            break
+        state.all_queries_tried.extend(search_queries)
 
         # Re-run stages 2–6 with refined queries
+        state.retries += 1
         _run_pipeline_stages(state, search_queries)
 
         if state.gap_verdict == "sufficient":
             break
 
-    # ── Mark partial if retries exhausted ───────────────────
-    if state.gap_verdict != "sufficient" and state.retries >= MAX_RETRIES:
+    # ── Mark partial if the loop ended with gaps still open ──
+    if state.gap_verdict != "sufficient":
         state.is_partial = True
         logger.warning(
-            f"Pipeline exhausted {MAX_RETRIES} retries. "
-            f"Final verdict: {state.gap_verdict}"
+            f"Pipeline finished with open gaps after {state.retries} retries "
+            f"(verdict={state.gap_verdict})"
         )
 
     logger.info(
@@ -189,11 +193,8 @@ def _run_pipeline_stages(state: ControlState, search_queries: list[str]):
     # Stage 3 — Step-wise Retrieval
     # ══════════════════════════════════════════════════════════
     logger.info("═══ Stage 3: Step-wise Retrieval ═══")
-    state.step_results = retrieve_stepwise(state.plan_steps)
-
-    # Merge new chunks with existing (on retries)
-    if state.retries > 0 and state.included_chunks:
-        _merge_step_results(state)
+    new_results = retrieve_stepwise(state.plan_steps, metadata_filter=state.metadata_filter)
+    _accumulate_step_results(state, new_results)
 
     # ══════════════════════════════════════════════════════════
     # Stage 4 — Evidence Chain Builder
@@ -239,26 +240,38 @@ def _run_pipeline_stages(state: ControlState, search_queries: list[str]):
     state.gap_confidence = gap_result["confidence"]
     state.reasoning_gaps = gap_result.get("reasoning_gaps", [])
     state.gap_reasoning = gap_result.get("overall_reasoning", "")
+    refined = gap_result.get("retry_recommendation", {}).get("refined_queries", [])
+    state.retry_queries = refined if isinstance(refined, list) else []
 
 
 def _extract_retry_queries(state: ControlState) -> list[str]:
     """Extract refined queries from gap detection results for retry."""
+    candidates = [g.get("suggested_query") for g in state.reasoning_gaps]
+    candidates += state.retry_queries
+    tried = {q.strip().lower() for q in state.all_queries_tried}
+
     queries = []
-
-    # From gap detection retry recommendation
-    for gap in state.reasoning_gaps:
-        q = gap.get("suggested_query")
-        if q and q not in state.all_queries_tried:
-            queries.append(q)
-
+    for q in candidates:
+        if isinstance(q, str) and q.strip() and q.strip().lower() not in tried:
+            tried.add(q.strip().lower())
+            queries.append(q.strip())
     return queries[:3]  # Cap at 3 retry queries
 
 
-def _merge_step_results(state: ControlState):
-    """On retries, merge new step results with previous chunks."""
-    existing_ids = {c["id"] for c in state.included_chunks}
-    for sr in state.step_results:
-        for chunk in sr["chunks"]:
-            if chunk["id"] not in existing_ids:
-                existing_ids.add(chunk["id"])
-                # Will be re-packed by evidence chain builder
+def _accumulate_step_results(state: ControlState, new_results: list[dict]) -> None:
+    """
+    Append a retry's step results to the evidence gathered so far.
+
+    Step numbers are offset so they stay unique, and chunks already present in
+    earlier steps are dropped from the new steps (the chain builders also dedupe).
+    """
+    if not state.step_results:
+        state.step_results = new_results
+        return
+
+    seen = {c["id"] for sr in state.step_results for c in sr["chunks"]}
+    offset = max(sr["step"] for sr in state.step_results)
+    for sr in new_results:
+        fresh = [c for c in sr["chunks"] if c["id"] not in seen]
+        seen.update(c["id"] for c in fresh)
+        state.step_results.append({**sr, "step": sr["step"] + offset, "chunks": fresh})

@@ -1,0 +1,32 @@
+[project]
+name = "agentic-rag"
+version = "2.0.0"
+description = "Agentic RAG with hybrid retrieval, NLI claim grounding, calibrated abstention and a reliability benchmark"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::FutureWarning",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+extend-exclude = ["benchmark/.cache", "benchmark/.data", ".cache"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = [
+    "E501",   # long prompt strings are clearer unwrapped
+    "B008",   # FastAPI's File(...) default is idiomatic
+    "UP007",  # keep Optional[...] in pydantic models readable
+    "UP045",
+    "B905",   # zip() over equal-length lists by construction
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["api", "benchmark", "config", "layer1_data", "layer2_retrieval", "layer3_agentic", "layer4_answer"]

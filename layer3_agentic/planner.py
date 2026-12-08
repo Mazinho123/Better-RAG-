@@ -6,6 +6,8 @@ Each step carries mechanism hints so the retriever knows whether to lean
 on vector search, keyword search, or both.
 """
 import logging
+
+from layer2_retrieval.filters import validate_filter
 from layer3_agentic.llm_client import llm_json_call
 
 logger = logging.getLogger(__name__)
@@ -77,6 +79,7 @@ def create_retrieval_plan(
             system_prompt=PLANNER_SYSTEM_PROMPT,
             user_prompt=user_msg,
             temperature=0.0,
+            stage="planner",
         )
 
         # ── Validate steps ──────────────────────────────────
@@ -93,6 +96,14 @@ def create_retrieval_plan(
             # Ensure search_query exists
             if not step.get("search_query"):
                 step["search_query"] = query
+            # Planner-invented filters are untrusted: keep only whitelisted keys
+            step["metadata_filter"] = validate_filter(step.get("metadata_filter"))
+
+        # Steps must have unique integer ids for dependency ordering
+        for i, step in enumerate(result["steps"]):
+            if not isinstance(step.get("step"), int):
+                step["step"] = i + 1
+        result["steps"] = result["steps"][:4]
 
         if "synthesis_instruction" not in result:
             result["synthesis_instruction"] = (
